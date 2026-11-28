@@ -18,13 +18,13 @@
           if (Array.isArray(catalog.categories) && Array.isArray(catalog.products)) {
             window.PIALA_CATALOG = catalog;
             window.PIALA_LIVE_CATALOG = true;
-          }
+          } else window.PIALA_DATA_ERROR = true;
         }
       } finally { clearTimeout(timeout); }
     } catch { window.PIALA_DATA_ERROR = true; }
     await load('cart.js');
     await load('menu.js');
   }
-  start().catch(() => { /* Existing HTML menu remains visible as a fallback. */ });
+  start().catch(() => { document.getElementById('catalog-loading').textContent = 'تعذر عرض القائمة. حاول تحديث الصفحة أو اسأل الكاشير.'; });
 })();
 
