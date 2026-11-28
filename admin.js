@@ -4,62 +4,40 @@
   const make=(tag,attrs={})=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(attrs))n[k]=v;return n;};
   const action=(text,fn,cls='')=>{const b=node('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;};
   const id=()=>crypto.randomUUID(), money=n=>n===null?'السعر غير محدد':new Intl.NumberFormat('en-IQ').format(n)+' د.ع';
-  let catalog,version,editing,kind,dirty=false,noticeTimer,demo=false;
+  let catalog,version,editing,kind,dirty=false,noticeTimer;
   function message(text,error=false){const n=$('notice');n.textContent=text;n.classList.toggle('error',error);n.hidden=false;clearTimeout(noticeTimer);if(!error)noticeTimer=setTimeout(()=>n.hidden=true,5000);}
   async function api(actionName,extra={}) {
-    if(demo){
-      if(actionName==='save'){
-        try{localStorage.setItem('piala-demo-catalog',JSON.stringify(extra.catalog));}
-        catch{throw Error('امتلأت مساحة المتصفح. احذف بعض الصور أو استخدم صوراً أصغر.');}
-        return {ok:true,version:extra.version+1};
-      }
-      if(actionName==='upload')return {url:extra.data};
-      throw Error('هذه الميزة تحتاج خادماً آمناً؛ GitHub Pages يعرض معاينة محلية فقط.');
-    }
     let response;
-    try {response=await fetch('api/admin',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',body:JSON.stringify({action:actionName,...extra})});}
-    catch {throw Error('تعذر الاتصال بالخادم. تأكد من نشر Cloudflare Pages وربط D1.');}
+    const url=window.PIALA_API_URL;
+    const token=sessionStorage.getItem('piala-admin-session');
+    try {response=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify({action:actionName,...extra})});}
+    catch {throw Error('تعذر الاتصال بخادم القائمة. تحقق من الإنترنت وحاول مجدداً.');}
     const result=await response.json().catch(()=>({error:'استجابة غير صالحة من الخادم'}));
     if(!response.ok)throw Error(result.error||'تعذر حفظ التغييرات');
+    if(result.token)sessionStorage.setItem('piala-admin-session',result.token);
+    if(actionName==='logout')sessionStorage.removeItem('piala-admin-session');
     return result;
   }
   async function refresh(){
     try {
-      const response=await fetch('api/admin',{cache:'no-store'});
-      if(response.status===404){await preview();return;}
+      const token=sessionStorage.getItem('piala-admin-session');
+      const response=await fetch(window.PIALA_API_URL+'?action=status',{cache:'no-store',headers:token?{authorization:'Bearer '+token}:{}});
       const status=await response.json();
-      if(status.error)throw Error(status.error);
-      $('setup-label').hidden=status.ready;
-      $('auth-title').textContent=status.ready?'دخول الإدارة':'تهيئة الإدارة';
-      $('auth-hint').textContent=status.ready?'أدخل الرمز السري لإدارة القائمة.':'أدخل رمز التهيئة الذي وضعته في Cloudflare ثم اختر رمز دخول من 6 إلى 12 رقماً.';
-      $('auth-submit').textContent=status.ready?'دخول':'إنشاء حساب الإدارة';
+      if(!response.ok||status.error)throw Error(status.error||'تعذر الوصول لخادم القائمة');
+      $('auth-title').textContent='دخول الإدارة';
+      $('auth-hint').textContent='أدخل رمز الإدارة. يمكنك تغييره بعد الدخول من الإعدادات.';
+      $('auth-submit').textContent='دخول';
       if(status.authenticated){
-        const r=await fetch('api/catalog',{cache:'no-store'});
+        const r=await fetch(window.PIALA_API_URL+'?action=catalog',{cache:'no-store'});
         if(!r.ok)throw Error('تعذر تحميل القائمة من قاعدة البيانات');
         const data=await r.json();version=data.version;catalog={categories:data.categories,products:data.products};
         dirty=false;$('auth-panel').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;render();
       } else {$('auth-panel').hidden=false;$('dashboard').hidden=true;$('logout').hidden=true;}
     }catch(e){message(e.message,true);}
   }
-  async function preview(){
-    demo=true;
-    const script=document.createElement('script');script.src='products.js';
-    await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.head.append(script);});
-    try{
-      const saved=JSON.parse(localStorage.getItem('piala-demo-catalog')||'null');
-      catalog=saved && Array.isArray(saved.categories) && Array.isArray(saved.products)?saved:structuredClone(window.PIALA_CATALOG);
-    }catch{catalog=structuredClone(window.PIALA_CATALOG);}
-    version=1;dirty=false;
-    $('auth-panel').hidden=true;$('dashboard').hidden=false;$('logout').hidden=true;
-    document.querySelector('[data-tab="settings"]').hidden=true;
-    $('save').textContent='حفظ المعاينة على هذا الجهاز';
-    document.querySelector('.a-heading p').textContent='هذه معاينة GitHub Pages. التعديلات تُحفظ في هذا المتصفح فقط وتظهر في المنيو على نفس الجهاز.';
-    message('وضع المعاينة: لا يوجد رمز دخول أو حفظ مشترك للزبائن على GitHub Pages.');
-    render();
-  }
   $('auth-form').addEventListener('submit',async e=>{
     e.preventDefault();const b=$('auth-submit');b.disabled=true;
-    try{await api($('setup-label').hidden?'login':'setup',{pin:$('pin').value,setupToken:$('setup-token').value});$('pin').value='';$('setup-token').value='';await refresh();}
+    try{await api('login',{pin:$('pin').value});$('pin').value='';await refresh();}
     catch(err){message(err.message,true);}finally{b.disabled=false;}
   });
   $('logout').addEventListener('click',async()=>{try{await api('logout');await refresh();}catch(e){message(e.message,true);}});
@@ -88,12 +66,12 @@
         action('حذف',()=>{if(confirm('حذف «'+p.name+'» من القائمة؟')){catalog.products=catalog.products.filter(x=>x.id!==p.id);changed();}},'a-danger'));
       row.append(main,controls);prods.append(row);
     }
-    $('save').textContent=demo?(dirty?'حفظ المعاينة على هذا الجهاز •':'حفظ المعاينة على هذا الجهاز'):(dirty?'حفظ التغييرات •':'حفظ التغييرات');
+    $('save').textContent=dirty?'حفظ التغييرات •':'حفظ التغييرات';
   }
   const changed=()=>{dirty=true;render();};
   $('save').addEventListener('click',async()=>{
     const b=$('save');b.disabled=true;
-    try{const r=await api('save',{version,catalog});version=r.version;dirty=false;render();message(demo?'حُفظت المعاينة في هذا المتصفح. حدّث المنيو على نفس الجهاز.':'حُفظت القائمة. ستظهر التغييرات بعد تحديث صفحة الزبون.');}
+    try{const r=await api('save',{version,catalog});version=r.version;dirty=false;render();message('حُفظت القائمة. ستظهر التغييرات بعد تحديث صفحة الزبون.');}
     catch(e){message(e.message,true);}finally{b.disabled=false;}
   });
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
