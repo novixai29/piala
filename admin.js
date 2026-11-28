@@ -4,7 +4,7 @@
   const make=(tag,attrs={})=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(attrs))n[k]=v;return n;};
   const action=(text,fn,cls='')=>{const b=node('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;};
   const id=()=>crypto.randomUUID(), money=n=>n===null?'السعر غير محدد':new Intl.NumberFormat('en-IQ').format(n)+' د.ع';
-  let catalog,version,editing,kind,dirty=false,noticeTimer;
+  let catalog,version,editing,kind,dirty=false,noticeTimer,revision=0,saving=false;
   function message(text,error=false){const n=$('notice');n.textContent=text;n.classList.toggle('error',error);n.hidden=false;clearTimeout(noticeTimer);if(!error)noticeTimer=setTimeout(()=>n.hidden=true,5000);}
   async function api(actionName,extra={}) {
     let response;
@@ -31,7 +31,7 @@
         const r=await fetch(window.PIALA_API_URL+'?action=catalog',{cache:'no-store'});
         if(!r.ok)throw Error('تعذر تحميل القائمة من قاعدة البيانات');
         const data=await r.json();version=data.version;catalog={categories:data.categories,products:data.products};
-        dirty=false;$('auth-panel').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;render();showPreviewImport();
+        dirty=false;revision=0;$('auth-panel').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;render();showPreviewImport();
       } else {$('auth-panel').hidden=false;$('dashboard').hidden=true;$('logout').hidden=true;}
     }catch(e){message(e.message,true);}
   }
@@ -66,14 +66,23 @@
         action('حذف',()=>{if(confirm('حذف «'+p.name+'» من القائمة؟')){catalog.products=catalog.products.filter(x=>x.id!==p.id);changed();}},'a-danger'));
       row.append(main,controls);prods.append(row);
     }
-    $('save').textContent=dirty?'حفظ التغييرات •':'حفظ التغييرات';
+    $('save').textContent=saving?'جارٍ النشر…':dirty?'إعادة محاولة الحفظ':'كل التغييرات منشورة';
   }
-  const changed=()=>{dirty=true;render();};
-  $('save').addEventListener('click',async()=>{
-    const b=$('save');b.disabled=true;
-    try{const r=await api('save',{version,catalog});version=r.version;dirty=false;render();message('حُفظت القائمة. ستظهر التغييرات بعد تحديث صفحة الزبون.');}
-    catch(e){message(e.message,true);}finally{b.disabled=false;}
-  });
+  function changed(){revision++;dirty=true;render();saveChanges();}
+  async function saveChanges(){
+    if(saving||!dirty)return;
+    saving=true;const button=$('save');button.disabled=true;render();
+    try{
+      while(dirty){
+        const at=revision,snapshot=structuredClone(catalog);
+        const r=await api('save',{version,catalog:snapshot});version=r.version;
+        dirty=revision!==at;
+      }
+      message('نُشرت التغييرات. حدّث صفحة المنيو لمشاهدتها.');
+    }catch(e){message(e.message+' — التعديل باقٍ هنا؛ اضغط «إعادة محاولة الحفظ».',true);}
+    finally{saving=false;button.disabled=false;render();}
+  }
+  $('save').addEventListener('click',saveChanges);
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
   $('add-category').addEventListener('click',()=>editCategory(null));
   $('add-product').addEventListener('click',()=>editProduct(null));
@@ -88,6 +97,7 @@
   }
   $('import-preview').addEventListener('click',async()=>{
     const old=previewData();if(!old)return;
+    if(dirty||saving){message('انتظر اكتمال نشر التعديلات الحالية قبل نقل المعاينة.',true);return;}
     if(!confirm('نقل نسخة المعاينة القديمة إلى القائمة الحية؟ سيحلّ محتواها محل القائمة الحالية لكل الزبائن.'))return;
     const button=$('import-preview');button.disabled=true;button.textContent='جارٍ نقل المنتجات والصور…';
     try{
@@ -213,7 +223,7 @@
       }else{
         if(editing)Object.assign(editing,value);else catalog.products.push(value);
       }
-      dialog.close();changed();message('التعديل جاهز. اضغط «حفظ التغييرات» لنشره في القائمة.');
+      dialog.close();changed();message('جارٍ نشر التعديل في القائمة…');
     }catch(err){message(err.message,true);}
   });
   refresh();
