@@ -21,7 +21,7 @@
      dither.js arrives; a visitor without script, or whose script fails to load
      (see onerror below), gets the 100svh hero instead of a runway over a canvas
      that never paints. -->
-<noscript><style>.hero{height:100svh}.hero__cue,#catalog-loading{display:none}</style></noscript>
+<noscript><style>.hero{height:100svh}.hero__cue,.sheet__grid,#catalog-loading{display:none}</style></noscript>
 <!-- Everything drawn below the hero — the pour's 227 KB sheet and the course
      marks — is held back until dither.js releases it (menu near the viewport,
      or the hero landed), so a phone on a slow line spends its first bytes on
@@ -138,6 +138,7 @@
     <p id="catalog-count" role="status" class="catalog-count"></p>
   </div>
   <p id="catalog-loading" role="status">جارٍ تحميل القائمة…</p>
+  <noscript><p class="catalog-nojs">فعّل JavaScript لعرض الأسعار والتوفر الحالي.</p></noscript>
   <div class="sheet__grid">
 
     <div class="sheet__stack">
@@ -256,7 +257,6 @@
 <dialog id="cart-dialog" class="piala-dialog" aria-labelledby="cart-title"></dialog>
 <dialog id="cashier-dialog" class="piala-dialog" aria-labelledby="cashier-title"></dialog>
 <script src="api-config.js" defer></script>
-<script src="products.js" defer></script>
 <script src="catalog-loader.js" defer></script>
 <!-- fetchpriority: a deferred script at the foot of the page is fetched at low
      priority, and on 3G it queued behind the fonts. It paints the hero. -->
