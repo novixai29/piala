@@ -5,52 +5,52 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#ead1a7">
-  <title>????? ??????? - ?????</title>
+  <title>إدارة القائمة — پيالة</title>
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="admin.css">
   <script src="admin.js" defer></script>
 </head>
 <body>
   <header class="a-top">
-    <a class="a-brand" href="index.html"><img src="assets/logo.svg" alt="?????"><span>????? ???????</span></a>
-    <div class="a-top-actions"><a href="index.html#menu">?????? ???????</a><button id="logout" type="button" hidden>????</button></div>
+    <a class="a-brand" href="index.html"><img src="assets/logo.svg" alt="پيالة"><span>إدارة القائمة</span></a>
+    <div class="a-top-actions"><a href="index.html#menu">معاينة القائمة</a><button id="logout" type="button" hidden>خروج</button></div>
   </header>
   <main class="a-wrap">
     <div id="notice" class="a-notice" role="status" aria-live="polite" hidden></div>
     <section id="auth-panel" class="a-auth" aria-labelledby="auth-title">
-      <div class="a-eyebrow">???? ?????</div>
-      <h1 id="auth-title">???? ???????</h1>
-      <p id="auth-hint">????? ????? ????? ????? ???????.</p>
+      <div class="a-eyebrow">لوحة پيالة</div>
+      <h1 id="auth-title">دخول الإدارة</h1>
+      <p id="auth-hint">الرمز السري الخاص بصاحب القائمة.</p>
       <form id="auth-form">
-        <label id="setup-label" hidden>??? ??????? ?? ??????? Cloudflare<input id="setup-token" type="password" autocomplete="off"></label>
-        <label>??? ?????? ?????? ?? ??????<input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" autocomplete="current-password" required></label>
-        <button class="a-primary" id="auth-submit" type="submit">????</button>
+        <label id="setup-label" hidden>رمز التهيئة من إعدادات Cloudflare<input id="setup-token" type="password" autocomplete="off"></label>
+        <label>رمز الدخول الجديد أو الحالي<input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" autocomplete="current-password" required></label>
+        <button class="a-primary" id="auth-submit" type="submit">دخول</button>
       </form>
     </section>
     <section id="dashboard" hidden>
       <div class="a-heading">
-        <div><div class="a-eyebrow">????? ????? ???????</div><h1>???????? ????????</h1><p>????????? ???? ??? ??????? ??? ????? ?????? ??????.</p></div>
-        <button id="save" class="a-primary" type="button">??? ?????????</button>
+        <div><div class="a-eyebrow">تعديل مباشر للقائمة</div><h1>المنتجات والأقسام</h1><p>التغييرات تظهر لكل الزبائن بعد الحفظ وتحديث الصفحة.</p></div>
+        <button id="save" class="a-primary" type="button">حفظ التغييرات</button>
       </div>
-      <div class="a-tabs" role="tablist" aria-label="????? ???????">
-        <button type="button" class="a-tab" data-tab="products" role="tab" aria-selected="true">????????</button>
-        <button type="button" class="a-tab" data-tab="categories" role="tab" aria-selected="false">???????</button>
-        <button type="button" class="a-tab" data-tab="settings" role="tab" aria-selected="false">????? ?????</button>
+      <div class="a-tabs" role="tablist" aria-label="إدارة القائمة">
+        <button type="button" class="a-tab" data-tab="products" role="tab" aria-selected="true">المنتجات</button>
+        <button type="button" class="a-tab" data-tab="categories" role="tab" aria-selected="false">الأقسام</button>
+        <button type="button" class="a-tab" data-tab="settings" role="tab" aria-selected="false">الرمز السري</button>
       </div>
       <section id="products-panel" role="tabpanel">
-        <div class="a-section-head"><h2>????????</h2><button id="add-product" type="button">+ ????? ????</button></div>
+        <div class="a-section-head"><h2>المنتجات</h2><button id="add-product" type="button">+ إضافة منتج</button></div>
         <div id="product-list" class="a-list"></div>
       </section>
       <section id="categories-panel" role="tabpanel" hidden>
-        <div class="a-section-head"><h2>???????</h2><button id="add-category" type="button">+ ????? ???</button></div>
+        <div class="a-section-head"><h2>الأقسام</h2><button id="add-category" type="button">+ إضافة قسم</button></div>
         <div id="category-list" class="a-list"></div>
       </section>
       <section id="settings-panel" role="tabpanel" hidden>
-        <div class="a-setting"><h2>????? ????? ?????</h2><p>?????? 6 ??? 12 ?????. ??? ??????? ????? ??????? ??????? ????????.</p>
+        <div class="a-setting"><h2>تغيير الرمز السري</h2><p>استخدم 6 إلى 12 رقماً. بعد التغيير تنتهي الجلسات القديمة تلقائياً.</p>
           <form id="pin-form">
-            <label>????? ??????<input name="oldPin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
-            <label>????? ??????<input name="newPin" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{6,12}" minlength="6" maxlength="12" required></label>
-            <button type="submit">????? ?????</button>
+            <label>الرمز الحالي<input name="oldPin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
+            <label>الرمز الجديد<input name="newPin" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{6,12}" minlength="6" maxlength="12" required></label>
+            <button type="submit">تغيير الرمز</button>
           </form>
         </div>
       </section>
@@ -58,9 +58,9 @@
   </main>
   <dialog id="edit-dialog" aria-labelledby="edit-title">
     <form id="edit-form">
-      <div class="a-dialog-head"><h2 id="edit-title">?????</h2><button type="button" id="close-dialog" aria-label="?????">x</button></div>
+      <div class="a-dialog-head"><h2 id="edit-title">تعديل</h2><button type="button" id="close-dialog" aria-label="إغلاق">×</button></div>
       <div id="edit-fields" class="a-dialog-body"></div>
-      <div class="a-dialog-foot"><button type="button" id="cancel-dialog">?????</button><button type="submit" class="a-primary">??? ???????</button></div>
+      <div class="a-dialog-foot"><button type="button" id="cancel-dialog">إلغاء</button><button type="submit" class="a-primary">حفظ التعديل</button></div>
     </form>
   </dialog>
 </body>
