@@ -3,24 +3,24 @@
   const $=id=>document.getElementById(id), node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   const make=(tag,attrs={})=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(attrs))n[k]=v;return n;};
   const action=(text,fn,cls='')=>{const b=node('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;};
-  const id=()=>crypto.randomUUID(), money=n=>n===null?'????? ??? ????':new Intl.NumberFormat('en-IQ').format(n)+' ?.?';
+  const id=()=>crypto.randomUUID(), money=n=>n===null?'السعر غير محدد':new Intl.NumberFormat('en-IQ').format(n)+' د.ع';
   let catalog,version,editing,kind,dirty=false,noticeTimer,demo=false;
   function message(text,error=false){const n=$('notice');n.textContent=text;n.classList.toggle('error',error);n.hidden=false;clearTimeout(noticeTimer);if(!error)noticeTimer=setTimeout(()=>n.hidden=true,5000);}
   async function api(actionName,extra={}) {
     if(demo){
       if(actionName==='save'){
         try{localStorage.setItem('piala-demo-catalog',JSON.stringify(extra.catalog));}
-        catch{throw Error('?????? ????? ???????. ???? ??? ????? ?? ?????? ????? ????.');}
+        catch{throw Error('امتلأت مساحة المتصفح. احذف بعض الصور أو استخدم صوراً أصغر.');}
         return {ok:true,version:extra.version+1};
       }
       if(actionName==='upload')return {url:extra.data};
-      throw Error('??? ?????? ????? ?????? ?????? GitHub Pages ???? ?????? ????? ???.');
+      throw Error('هذه الميزة تحتاج خادماً آمناً؛ GitHub Pages يعرض معاينة محلية فقط.');
     }
     let response;
     try {response=await fetch('api/admin',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',body:JSON.stringify({action:actionName,...extra})});}
-    catch {throw Error('???? ??????? ???????. ???? ?? ??? Cloudflare Pages ???? D1.');}
-    const result=await response.json().catch(()=>({error:'??????? ??? ????? ?? ??????'}));
-    if(!response.ok)throw Error(result.error||'???? ??? ?????????');
+    catch {throw Error('تعذر الاتصال بالخادم. تأكد من نشر Cloudflare Pages وربط D1.');}
+    const result=await response.json().catch(()=>({error:'استجابة غير صالحة من الخادم'}));
+    if(!response.ok)throw Error(result.error||'تعذر حفظ التغييرات');
     return result;
   }
   async function refresh(){
@@ -30,12 +30,12 @@
       const status=await response.json();
       if(status.error)throw Error(status.error);
       $('setup-label').hidden=status.ready;
-      $('auth-title').textContent=status.ready?'???? ???????':'????? ???????';
-      $('auth-hint').textContent=status.ready?'???? ????? ????? ?????? ???????.':'???? ??? ??????? ???? ????? ?? Cloudflare ?? ???? ??? ???? ?? 6 ??? 12 ?????.';
-      $('auth-submit').textContent=status.ready?'????':'????? ???? ???????';
+      $('auth-title').textContent=status.ready?'دخول الإدارة':'تهيئة الإدارة';
+      $('auth-hint').textContent=status.ready?'أدخل الرمز السري لإدارة القائمة.':'أدخل رمز التهيئة الذي وضعته في Cloudflare ثم اختر رمز دخول من 6 إلى 12 رقماً.';
+      $('auth-submit').textContent=status.ready?'دخول':'إنشاء حساب الإدارة';
       if(status.authenticated){
         const r=await fetch('api/catalog',{cache:'no-store'});
-        if(!r.ok)throw Error('???? ????? ??????? ?? ????? ????????');
+        if(!r.ok)throw Error('تعذر تحميل القائمة من قاعدة البيانات');
         const data=await r.json();version=data.version;catalog={categories:data.categories,products:data.products};
         dirty=false;$('auth-panel').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;render();
       } else {$('auth-panel').hidden=false;$('dashboard').hidden=true;$('logout').hidden=true;}
@@ -52,9 +52,9 @@
     version=1;dirty=false;
     $('auth-panel').hidden=true;$('dashboard').hidden=false;$('logout').hidden=true;
     document.querySelector('[data-tab="settings"]').hidden=true;
-    $('save').textContent='??? ???????? ??? ??? ??????';
-    document.querySelector('.a-heading p').textContent='??? ?????? GitHub Pages. ????????? ????? ?? ??? ??????? ??? ????? ?? ?????? ??? ??? ??????.';
-    message('??? ????????: ?? ???? ??? ???? ?? ??? ????? ??????? ??? GitHub Pages.');
+    $('save').textContent='حفظ المعاينة على هذا الجهاز';
+    document.querySelector('.a-heading p').textContent='هذه معاينة GitHub Pages. التعديلات تُحفظ في هذا المتصفح فقط وتظهر في المنيو على نفس الجهاز.';
+    message('وضع المعاينة: لا يوجد رمز دخول أو حفظ مشترك للزبائن على GitHub Pages.');
     render();
   }
   $('auth-form').addEventListener('submit',async e=>{
@@ -65,7 +65,7 @@
   $('logout').addEventListener('click',async()=>{try{await api('logout');await refresh();}catch(e){message(e.message,true);}});
   $('pin-form').addEventListener('submit',async e=>{
     e.preventDefault();const form=e.target;
-    try{await api('changePin',{oldPin:form.elements.namedItem('oldPin').value,newPin:form.elements.namedItem('newPin').value});form.reset();message('?? ????? ????? ?????? ??????? ???????.');}
+    try{await api('changePin',{oldPin:form.elements.namedItem('oldPin').value,newPin:form.elements.namedItem('newPin').value});form.reset();message('تم تغيير الرمز وإغلاق الجلسات السابقة.');}
     catch(err){message(err.message,true);}
   });
   document.querySelectorAll('.a-tab').forEach(tab=>tab.addEventListener('click',()=>{
@@ -75,93 +75,93 @@
   function render(){
     const cats=$('category-list'),prods=$('product-list');cats.replaceChildren();prods.replaceChildren();
     for(const c of catalog.categories){
-      const row=node('article','a-row'),main=node('div','a-row-main'),info=node('div');info.append(node('strong','',c.name),node('small','',catalog.products.filter(p=>p.categoryId===c.id).length+' ????'));main.append(info);
-      const controls=node('div','a-row-actions');controls.append(action('?????',()=>editCategory(c)),action('???',()=>removeCategory(c),'a-danger'));row.append(main,controls);cats.append(row);
+      const row=node('article','a-row'),main=node('div','a-row-main'),info=node('div');info.append(node('strong','',c.name),node('small','',catalog.products.filter(p=>p.categoryId===c.id).length+' منتج'));main.append(info);
+      const controls=node('div','a-row-actions');controls.append(action('تعديل',()=>editCategory(c)),action('حذف',()=>removeCategory(c),'a-danger'));row.append(main,controls);cats.append(row);
     }
     for(const p of catalog.products){
       const row=node('article','a-row'),main=node('div','a-row-main'),info=node('div');
       if(p.images?.[0])main.append(make('img',{src:p.images[0],alt:''}));
-      info.append(node('strong','',p.name),node('small','',(catalog.categories.find(c=>c.id===p.categoryId)?.name||'')+' � '+(p.requiresOrigin?'??? ??? ???????':money(p.basePrice))));
-      if(!p.available)info.append(node('small','a-status-unavailable','??? ?????'));
+      info.append(node('strong','',p.name),node('small','',(catalog.categories.find(c=>c.id===p.categoryId)?.name||'')+' · '+(p.requiresOrigin?'سعر حسب المحصول':money(p.basePrice))));
+      if(!p.available)info.append(node('small','a-status-unavailable','غير متوفر'));
       main.append(info);const controls=node('div','a-row-actions');
-      controls.append(action('?????',()=>editProduct(p)),action(p.available?'?????':'?????',()=>{p.available=!p.available;changed();},''),
-        action('???',()=>{if(confirm('??? �'+p.name+'� ?? ????????')){catalog.products=catalog.products.filter(x=>x.id!==p.id);changed();}},'a-danger'));
+      controls.append(action('تعديل',()=>editProduct(p)),action(p.available?'تعطيل':'إتاحة',()=>{p.available=!p.available;changed();},''),
+        action('حذف',()=>{if(confirm('حذف «'+p.name+'» من القائمة؟')){catalog.products=catalog.products.filter(x=>x.id!==p.id);changed();}},'a-danger'));
       row.append(main,controls);prods.append(row);
     }
-    $('save').textContent=demo?(dirty?'??? ???????? ??? ??? ?????? ':'??? ???????? ??? ??? ??????'):(dirty?'??? ????????? ':'??? ?????????');
+    $('save').textContent=demo?(dirty?'حفظ المعاينة على هذا الجهاز •':'حفظ المعاينة على هذا الجهاز'):(dirty?'حفظ التغييرات •':'حفظ التغييرات');
   }
   const changed=()=>{dirty=true;render();};
   $('save').addEventListener('click',async()=>{
     const b=$('save');b.disabled=true;
-    try{const r=await api('save',{version,catalog});version=r.version;dirty=false;render();message(demo?'????? ???????? ?? ??? ???????. ???? ?????? ??? ??? ??????.':'????? ???????. ????? ????????? ??? ????? ???? ??????.');}
+    try{const r=await api('save',{version,catalog});version=r.version;dirty=false;render();message(demo?'حُفظت المعاينة في هذا المتصفح. حدّث المنيو على نفس الجهاز.':'حُفظت القائمة. ستظهر التغييرات بعد تحديث صفحة الزبون.');}
     catch(e){message(e.message,true);}finally{b.disabled=false;}
   });
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
   $('add-category').addEventListener('click',()=>editCategory(null));
   $('add-product').addEventListener('click',()=>editProduct(null));
   function removeCategory(c){
-    if(catalog.products.some(p=>p.categoryId===c.id)){message('???? ?????? ????? ?? ?????? ?????.',true);return;}
-    if(confirm('??? ??? �'+c.name+'�?')){catalog.categories=catalog.categories.filter(x=>x.id!==c.id);changed();}
+    if(catalog.products.some(p=>p.categoryId===c.id)){message('انقل منتجات القسم أو احذفها أولاً.',true);return;}
+    if(confirm('حذف قسم «'+c.name+'»؟')){catalog.categories=catalog.categories.filter(x=>x.id!==c.id);changed();}
   }
   const dialog=$('edit-dialog'),fields=$('edit-fields');
   $('close-dialog').onclick=$('cancel-dialog').onclick=()=>dialog.close();
   function labeled(title,control,cls=''){const label=node('label',cls,title);label.append(control);return label;}
   const input=(value='',type='text',placeholder='')=>make('input',{type,value:String(value??''),placeholder});
   const checkbox=(text,checked)=>{const label=node('label','a-check',text),box=make('input',{type:'checkbox',checked:!!checked});label.prepend(box);return [label,box];};
-  const section=(title,add)=>{const wrap=node('div','a-sub'),head=node('div','a-sub-head');head.append(node('h3','',title),action('+ ?????',add));wrap.append(head);return wrap;};
+  const section=(title,add)=>{const wrap=node('div','a-sub'),head=node('div','a-sub-head');head.append(node('h3','',title),action('+ إضافة',add));wrap.append(head);return wrap;};
   function editCategory(c){
-    kind='category';editing=c;$('edit-title').textContent=c?'????? ?????':'????? ???';fields.replaceChildren();
-    const name=input(c?.name||'');name.required=true;name.maxLength=100;fields.append(labeled('??? ?????',name));
-    fields.append(node('p','a-help','???????? ?? ????? ????? ???? ????? ??????.'));fields._collect=()=>({name:name.value.trim()});dialog.showModal();name.focus();
+    kind='category';editing=c;$('edit-title').textContent=c?'تعديل القسم':'إضافة قسم';fields.replaceChildren();
+    const name=input(c?.name||'');name.required=true;name.maxLength=100;fields.append(labeled('اسم القسم',name));
+    fields.append(node('p','a-help','المنتجات في القسم ستظهر بنفس الاسم الجديد.'));fields._collect=()=>({name:name.value.trim()});dialog.showModal();name.focus();
   }
   function originRow(list,o={}){
     const row=node('div','a-entry');row.dataset.id=o.id||id();
-    const name=input(o.name||'');name.required=true;name.placeholder='???????';
-    const price=input(o.price,'number','????? ????????');price.min='0';price.step='1';price.max='100000000';
-    const remove=action('x',()=>row.remove());remove.setAttribute('aria-label','??? ???????');
-    row.append(labeled('???????',name),labeled('????? ??????',price),remove);list.append(row);
+    const name=input(o.name||'');name.required=true;name.placeholder='برازيلي';
+    const price=input(o.price,'number','السعر بالدينار');price.min='0';price.step='1';price.max='100000000';
+    const remove=action('×',()=>row.remove());remove.setAttribute('aria-label','حذف المحصول');
+    row.append(labeled('المحصول',name),labeled('السعر الكامل',price),remove);list.append(row);
     row._collect=()=>({...o,id:row.dataset.id,name:name.value.trim(),price:price.value===''?null:Number(price.value),available:true,images:o.images||[],tastingNotes:o.tastingNotes||[]});
   }
   function optionRow(list,o={}){
     const row=node('div','a-entry');row.dataset.id=o.id||id();
-    const name=input(o.name||'');name.required=true;name.placeholder='??????';
-    const price=input(o.price??0,'number','????? ?????');price.min='0';price.step='1';price.max='100000000';price.required=true;
-    const remove=action('x',()=>row.remove());remove.setAttribute('aria-label','??? ??????');
-    row.append(labeled('??????',name),labeled('??????? ????????',price),remove);list.append(row);
+    const name=input(o.name||'');name.required=true;name.placeholder='فانيلا';
+    const price=input(o.price??0,'number','زيادة السعر');price.min='0';price.step='1';price.max='100000000';price.required=true;
+    const remove=action('×',()=>row.remove());remove.setAttribute('aria-label','حذف الخيار');
+    row.append(labeled('الخيار',name),labeled('الزيادة بالدينار',price),remove);list.append(row);
     row._collect=()=>({...o,id:row.dataset.id,name:name.value.trim(),price:Number(price.value),available:true});
   }
   function groupRow(list,g={}){
     const wrap=node('div','a-group');wrap.dataset.id=g.id||id();
-    const name=input(g.name||'');name.required=true;name.placeholder='??????';
+    const name=input(g.name||'');name.required=true;name.placeholder='النكهة';
     const min=input(g.min??0,'number'),max=input(g.max??1,'number');min.min=max.min='0';min.step=max.step='1';min.required=max.required=true;
-    const head=node('div','a-sub-head');head.append(labeled('??? ????????',name),action('??? ????????',()=>wrap.remove(),'a-danger'));
-    const limits=node('div','a-fields');limits.append(labeled('???? ?????? ????????',min),labeled('???? ?????? ????????',max));
+    const head=node('div','a-sub-head');head.append(labeled('اسم المجموعة',name),action('حذف المجموعة',()=>wrap.remove(),'a-danger'));
+    const limits=node('div','a-fields');limits.append(labeled('الحد الأدنى للاختيار',min),labeled('الحد الأعلى للاختيار',max));
     const choices=node('div');for(const o of g.options||[])optionRow(choices,o);
-    wrap.append(head,limits,node('h4','','????????'),choices,action('+ ????',()=>optionRow(choices)));list.append(wrap);
+    wrap.append(head,limits,node('h4','','الخيارات'),choices,action('+ خيار',()=>optionRow(choices)));list.append(wrap);
     wrap._collect=()=>({...g,id:wrap.dataset.id,name:name.value.trim(),min:Number(min.value),max:Number(max.value),options:[...choices.children].map(x=>x._collect())});
   }
   function editProduct(p){
-    kind='product';editing=p;$('edit-title').textContent=p?'????? ??????':'????? ????';fields.replaceChildren();
+    kind='product';editing=p;$('edit-title').textContent=p?'تعديل المنتج':'إضافة منتج';fields.replaceChildren();
     const base=p||{id:id(),categoryId:catalog.categories[0]?.id||'',name:'',description:'',basePrice:null,images:[],origins:[],optionGroups:[],available:true,requiresOrigin:false};
-    if(!catalog.categories.length){message('??? ????? ?????.',true);return;}
-    const layout=node('div','a-fields'),name=input(base.name),category=make('select'),desc=make('textarea',{value:base.description||''}),price=input(base.basePrice,'number','????? ?????? ??? ??? ??? ???????');
+    if(!catalog.categories.length){message('أضف قسماً أولاً.',true);return;}
+    const layout=node('div','a-fields'),name=input(base.name),category=make('select'),desc=make('textarea',{value:base.description||''}),price=input(base.basePrice,'number','اتركه فارغاً إذا كان حسب المحصول');
     name.required=true;name.maxLength=140;desc.maxLength=1000;price.min='0';price.max='100000000';price.step='1';
     for(const c of catalog.categories){const o=make('option',{value:c.id,textContent:c.name});o.selected=c.id===base.categoryId;category.append(o);}
-    const [availableLabel,available]=checkbox('????? ???????',base.available),[originLabel,requiredOrigin]=checkbox('??? ?????? ??????? ??? ??????? ?????',base.requiresOrigin);
-    layout.append(labeled('??? ??????',name),labeled('?????',category),labeled('????? ??????????',desc,'a-span'),labeled('????? ??????? ????????',price),availableLabel,originLabel);fields.append(layout);
-    const photo=node('div','a-sub');photo.append(node('h3','','???? ??????'));
-    const preview=make('img',{className:'a-photo-preview',alt:'?????? ???? ??????',src:base.images?.[0]||'assets/logo.svg'});photo.append(preview);
-    const file=make('input',{type:'file',accept:'image/png,image/jpeg,image/webp'});photo.append(labeled('???? ???? ????? (???? 4:3)',file));
+    const [availableLabel,available]=checkbox('متوفر للزبائن',base.available),[originLabel,requiredOrigin]=checkbox('يجب اختيار المحصول قبل الإضافة للسلة',base.requiresOrigin);
+    layout.append(labeled('اسم المنتج',name),labeled('القسم',category),labeled('الوصف والمعلومات',desc,'a-span'),labeled('السعر الأساسي بالدينار',price),availableLabel,originLabel);fields.append(layout);
+    const photo=node('div','a-sub');photo.append(node('h3','','صورة المنتج'));
+    const preview=make('img',{className:'a-photo-preview',alt:'معاينة صورة المنتج',src:base.images?.[0]||'assets/logo.svg'});photo.append(preview);
+    const file=make('input',{type:'file',accept:'image/png,image/jpeg,image/webp'});photo.append(labeled('اختر صورة لقصها (نسبة 4:3)',file));
     const crop=node('div','a-crop');crop.hidden=true;
     const canvas=make('canvas',{width:800,height:600}),zoom=make('input',{type:'range',min:'1',max:'3',step:'0.01',value:'1'}),controls=node('div','a-crop-controls');
-    controls.append(labeled('????? ??????',zoom),action('?? ???? ??????',upload));crop.append(canvas,controls);photo.append(crop);
-    const removePhoto=action('????? ??????',()=>{photo._image='';preview.src='assets/logo.svg';crop.hidden=true;});photo.append(removePhoto,node('p','a-help','???? ?????? ???? ?????? ?? ?????? ??? ??????. ???? ?????? ????? WebP.'));fields.append(photo);
+    controls.append(labeled('تكبير الصورة',zoom),action('قص ورفع الصورة',upload));crop.append(canvas,controls);photo.append(crop);
+    const removePhoto=action('إزالة الصورة',()=>{photo._image='';preview.src='assets/logo.svg';crop.hidden=true;});photo.append(removePhoto,node('p','a-help','حرّك الصورة داخل الإطار ثم كبّرها عند الحاجة. تحفظ الصورة بصيغة WebP.'));fields.append(photo);
     let bitmap,offsetX=0,offsetY=0,drag=null;photo._image=base.images?.[0]||'';
     file.addEventListener('change',async()=>{
       if(!file.files?.[0])return;
-      if(file.files[0].size>12*1024*1024){message('???? ???? ???? ?? 12 ????????',true);return;}
+      if(file.files[0].size>12*1024*1024){message('اختر صورة أصغر من 12 ميغابايت',true);return;}
       try{bitmap=await createImageBitmap(file.files[0]);offsetX=offsetY=0;zoom.value='1';crop.hidden=false;draw();}
-      catch{message('???? ??? ??? ??????',true);}
+      catch{message('تعذر فتح هذه الصورة',true);}
     });
     function draw(){
       if(!bitmap)return;
@@ -176,22 +176,22 @@
     canvas.onpointermove=e=>{if(!drag)return;const rect=canvas.getBoundingClientRect();offsetX+=(e.clientX-drag.x)*canvas.width/rect.width;offsetY+=(e.clientY-drag.y)*canvas.height/rect.height;drag={x:e.clientX,y:e.clientY};draw();};
     canvas.onpointerup=()=>{drag=null;};
     async function upload(){
-      if(!bitmap){message('???? ???? ?????.',true);return;}
+      if(!bitmap){message('اختر صورة أولاً.',true);return;}
       draw();let quality=.8,data=canvas.toDataURL('image/webp',quality);
       while(data.length>460000&&quality>.35){quality-=.1;data=canvas.toDataURL('image/webp',quality);}
-      if(data.length>460000){message('?????? ?????? ???? ???? ????.',true);return;}
-      const b=controls.querySelector('button');b.disabled=true;b.textContent='???? ??? ??????.';
-      try{const result=await api('upload',{data});photo._image=result.url;preview.src=result.url;crop.hidden=true;message('?? ??? ??????. ???? ?????? ?? ???? ??????? ????? ???????.');}
-      catch(e){message(e.message,true);}finally{b.disabled=false;b.textContent='?? ???? ??????';}
+      if(data.length>460000){message('الصورة كبيرة؛ جرّب صورة أصغر.',true);return;}
+      const b=controls.querySelector('button');b.disabled=true;b.textContent='جارٍ رفع الصورة…';
+      try{const result=await api('upload',{data});photo._image=result.url;preview.src=result.url;crop.hidden=true;message('تم رفع الصورة. احفظ المنتج ثم احفظ القائمة لتظهر للزبائن.');}
+      catch(e){message(e.message,true);}finally{b.disabled=false;b.textContent='قص ورفع الصورة';}
     }
-    const origins=section('???????? ????????',()=>originRow(originRows)),originRows=node('div');
+    const origins=section('المحاصيل وأسعارها',()=>originRow(originRows)),originRows=node('div');
     for(const o of base.origins||[])originRow(originRows,o);origins.append(originRows);fields.append(origins);
-    const groups=section('??????? ???????? ?????????',()=>groupRow(groupRows)),groupRows=node('div');
+    const groups=section('مجموعات الخيارات والإضافات',()=>groupRow(groupRows)),groupRows=node('div');
     for(const g of base.optionGroups||[])groupRow(groupRows,g);groups.append(groupRows);fields.append(groups);
     fields._collect=()=>{
       const next={...base,name:name.value.trim(),categoryId:category.value,description:desc.value.trim(),basePrice:price.value===''?null:Number(price.value),available:available.checked,requiresOrigin:requiredOrigin.checked,images:photo._image?[photo._image]:[],origins:[...originRows.children].map(x=>x._collect()),optionGroups:[...groupRows.children].map(x=>x._collect()),sortOrder:base.sortOrder??catalog.products.filter(x=>x.categoryId===category.value).length};
-      if(next.requiresOrigin&&!next.origins.length)throw Error('??? ??????? ?? ???? ????? ?????? ???????.');
-      for(const g of next.optionGroups)if(g.max<g.min||g.max>g.options.length)throw Error('???? ???????? ?? �'+g.name+'� ??? ?????.');
+      if(next.requiresOrigin&&!next.origins.length)throw Error('أضف محصولاً أو ألغِ إجبار اختيار المحصول.');
+      for(const g of next.optionGroups)if(g.max<g.min||g.max>g.options.length)throw Error('حدود الخيارات في «'+g.name+'» غير صالحة.');
       return next;
     };
     dialog.showModal();name.focus();
@@ -201,12 +201,12 @@
     try{
       const value=fields._collect();
       if(kind==='category'){
-        if(catalog.categories.some(c=>c!==editing&&c.name===value.name))throw Error('??? ????? ????? ??????.');
+        if(catalog.categories.some(c=>c!==editing&&c.name===value.name))throw Error('اسم القسم موجود مسبقاً.');
         if(editing)editing.name=value.name;else catalog.categories.push({id:id(),name:value.name,art:'assets/logo.svg'});
       }else{
         if(editing)Object.assign(editing,value);else catalog.products.push(value);
       }
-      dialog.close();changed();message('??????? ????. ???? �??? ?????????� ????? ?? ???????.');
+      dialog.close();changed();message('التعديل جاهز. اضغط «حفظ التغييرات» لنشره في القائمة.');
     }catch(err){message(err.message,true);}
   });
   refresh();
