@@ -1,6 +1,7 @@
 /* New catalog styles scoped away from the original hero and pour. */
 [hidden]{display:none!important}
 #catalog-loading{max-width:78rem;margin:1rem auto 3rem;padding-inline:var(--gut);color:var(--ink-soft);min-height:20rem}
+.catalog-nojs{max-width:78rem;margin:1rem auto 3rem;padding-inline:var(--gut);min-height:20rem}
 .catalog-pending .sheet__grid:not(.p-catalog){visibility:hidden;min-height:20rem}
 .catalog-tools{max-width:78rem;margin:0 auto 3rem;padding-inline:var(--gut)}
 .catalog-search-row{display:grid;gap:.45rem;max-width:30rem;margin-bottom:1.2rem;font-weight:700}
