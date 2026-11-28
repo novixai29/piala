@@ -31,7 +31,7 @@
         const r=await fetch(window.PIALA_API_URL+'?action=catalog',{cache:'no-store'});
         if(!r.ok)throw Error('تعذر تحميل القائمة من قاعدة البيانات');
         const data=await r.json();version=data.version;catalog={categories:data.categories,products:data.products};
-        dirty=false;$('auth-panel').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;render();
+        dirty=false;$('auth-panel').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;render();showPreviewImport();
       } else {$('auth-panel').hidden=false;$('dashboard').hidden=true;$('logout').hidden=true;}
     }catch(e){message(e.message,true);}
   }
@@ -77,6 +77,34 @@
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
   $('add-category').addEventListener('click',()=>editCategory(null));
   $('add-product').addEventListener('click',()=>editProduct(null));
+  function previewData(){
+    try{const value=JSON.parse(localStorage.getItem('piala-demo-catalog')||'null');return value&&Array.isArray(value.categories)&&Array.isArray(value.products)?value:null;}
+    catch{return null;}
+  }
+  function showPreviewImport(){
+    const old=previewData(),button=$('import-preview');
+    button.hidden=!old;
+    if(old)button.textContent='نقل '+old.products.length+' منتج من المعاينة القديمة إلى القائمة الحية';
+  }
+  $('import-preview').addEventListener('click',async()=>{
+    const old=previewData();if(!old)return;
+    if(!confirm('نقل نسخة المعاينة القديمة إلى القائمة الحية؟ سيحلّ محتواها محل القائمة الحالية لكل الزبائن.'))return;
+    const button=$('import-preview');button.disabled=true;button.textContent='جارٍ نقل المنتجات والصور…';
+    try{
+      const next={categories:old.categories,products:old.products.map(p=>({
+        nameEn:'',description:'',ingredients:[],priceNote:'',featured:false,...p,
+        available:p.available!==false,images:p.images||[],origins:p.origins||[],optionGroups:p.optionGroups||[]
+      }))};
+      for(const p of next.products){
+        for(const images of [p.images,...p.origins.map(o=>o.images||[])]){
+          for(let i=0;i<images.length;i++)if(images[i].startsWith('data:image/webp;base64,'))images[i]=(await api('upload',{data:images[i]})).url;
+        }
+      }
+      const result=await api('save',{version,catalog:next});
+      version=result.version;catalog=next;dirty=false;localStorage.removeItem('piala-demo-catalog');render();showPreviewImport();
+      message('نُقلت منتجات المعاينة إلى القائمة الحية. حدّث المنيو لرؤيتها.');
+    }catch(e){message(e.message,true);}finally{button.disabled=false;showPreviewImport();}
+  });
   function removeCategory(c){
     if(catalog.products.some(p=>p.categoryId===c.id)){message('انقل منتجات القسم أو احذفها أولاً.',true);return;}
     if(confirm('حذف قسم «'+c.name+'»؟')){catalog.categories=catalog.categories.filter(x=>x.id!==c.id);changed();}
@@ -120,7 +148,7 @@
   }
   function editProduct(p){
     kind='product';editing=p;$('edit-title').textContent=p?'تعديل المنتج':'إضافة منتج';fields.replaceChildren();
-    const base=p||{id:id(),categoryId:catalog.categories[0]?.id||'',name:'',description:'',basePrice:null,images:[],origins:[],optionGroups:[],available:true,requiresOrigin:false};
+    const base=p||{id:id(),categoryId:catalog.categories[0]?.id||'',name:'',nameEn:'',description:'',ingredients:[],basePrice:null,priceNote:'',images:[],origins:[],optionGroups:[],available:true,featured:false,requiresOrigin:false};
     if(!catalog.categories.length){message('أضف قسماً أولاً.',true);return;}
     const layout=node('div','a-fields'),name=input(base.name),category=make('select'),desc=make('textarea',{value:base.description||''}),price=input(base.basePrice,'number','اتركه فارغاً إذا كان حسب المحصول');
     name.required=true;name.maxLength=140;desc.maxLength=1000;price.min='0';price.max='100000000';price.step='1';
@@ -168,6 +196,7 @@
     for(const g of base.optionGroups||[])groupRow(groupRows,g);groups.append(groupRows);fields.append(groups);
     fields._collect=()=>{
       const next={...base,name:name.value.trim(),categoryId:category.value,description:desc.value.trim(),basePrice:price.value===''?null:Number(price.value),available:available.checked,requiresOrigin:requiredOrigin.checked,images:photo._image?[photo._image]:[],origins:[...originRows.children].map(x=>x._collect()),optionGroups:[...groupRows.children].map(x=>x._collect()),sortOrder:base.sortOrder??catalog.products.filter(x=>x.categoryId===category.value).length};
+      if(next.basePrice===null&&!next.requiresOrigin)throw Error('حدد السعر الأساسي أو فعّل اختيار المحصول مع سعره.');
       if(next.requiresOrigin&&!next.origins.length)throw Error('أضف محصولاً أو ألغِ إجبار اختيار المحصول.');
       for(const g of next.optionGroups)if(g.max<g.min||g.max>g.options.length)throw Error('حدود الخيارات في «'+g.name+'» غير صالحة.');
       return next;
