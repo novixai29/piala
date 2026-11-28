@@ -21,14 +21,14 @@
      dither.js arrives; a visitor without script, or whose script fails to load
      (see onerror below), gets the 100svh hero instead of a runway over a canvas
      that never paints. -->
-<noscript><style>.hero{height:100svh}.hero__cue{display:none}</style></noscript>
+<noscript><style>.hero{height:100svh}.hero__cue,#catalog-loading{display:none}</style></noscript>
 <!-- Everything drawn below the hero — the pour's 227 KB sheet and the course
      marks — is held back until dither.js releases it (menu near the viewport,
      or the hero landed), so a phone on a slow line spends its first bytes on
      the carpet. Set here, before the stylesheet's first match, or the mask URLs
      would already be in flight. Without script this never runs; a script that
      fails to load clears it in its onerror below. -->
-<script>document.documentElement.classList.add('art-wait')</script>
+<script>document.documentElement.classList.add('art-wait','catalog-pending')</script>
 </head>
 <body>
 <!--
@@ -137,6 +137,7 @@
     <nav id="category-nav" class="category-nav" aria-label="أقسام المشروبات"></nav>
     <p id="catalog-count" role="status" class="catalog-count"></p>
   </div>
+  <p id="catalog-loading" role="status">جارٍ تحميل القائمة…</p>
   <div class="sheet__grid">
 
     <div class="sheet__stack">
