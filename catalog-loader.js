@@ -11,16 +11,8 @@
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 3500);
       try {
-        const response = await fetch('api/catalog', {cache: 'no-store', signal: controller.signal});
-        if (response.status === 404) {
-          const saved = localStorage.getItem('piala-demo-catalog');
-          if (saved) {
-            const catalog = JSON.parse(saved);
-            if (Array.isArray(catalog.categories) && Array.isArray(catalog.products)) window.PIALA_CATALOG = catalog;
-          }
-          window.PIALA_PREVIEW = true;
-        }
-        if (!response.ok && response.status !== 404) window.PIALA_DATA_ERROR = true;
+        const response = await fetch(window.PIALA_API_URL+'?action=catalog', {cache: 'no-store', signal: controller.signal});
+        if (!response.ok) window.PIALA_DATA_ERROR = true;
         if (response.ok) {
           const catalog = await response.json();
           if (Array.isArray(catalog.categories) && Array.isArray(catalog.products)) {
@@ -29,7 +21,7 @@
           }
         }
       } finally { clearTimeout(timeout); }
-    } catch { /* Static preview and local development use the bundled menu. */ }
+    } catch { window.PIALA_DATA_ERROR = true; }
     await load('cart.js');
     await load('menu.js');
   }
